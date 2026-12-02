@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bear Games — Clickable Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+:root{
+  --bg:#120F24; --bg2:#0B0918; --s1:#1C1838; --s2:#26214A; --s3:#322B5E; --line:rgba(255,255,255,.08);
+  --tx:#F6F3FF; --mu:#A49FC4; --mu2:#6F6A93;
+  --honey:#FFB938; --honey2:#FF8A1F;
+  --coral:#FF5C7A; --gold:#FFC23C; --mint:#2EE6A6; --sky:#4DA8FF; --violet:#A67CFF;
+  --ok:#2EE6A6;
+  --fd:'Fredoka',system-ui,sans-serif; --fb:'DM Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:radial-gradient(1200px 700px at 70% 10%,#2a1f55 0%,transparent 60%),radial-gradient(900px 600px at 10% 90%,#3a1f3a 0%,transparent 60%),#0a0816;color:var(--tx);font-family:var(--fb);overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.stagewrap{height:100vh;display:flex;align-items:center;justify-content:center;gap:72px;padding:24px}
+.pitch{width:340px;display:none}
+@media (min-width:1000px){.pitch{display:block}}
+.pitch .eyebrow{font:600 12px/1 var(--fb);letter-spacing:.18em;text-transform:uppercase;color:var(--honey)}
+.pitch h1{font:600 44px/1.02 var(--fd);margin:14px 0 16px;text-wrap:balance}
+.pitch h1 em{font-style:normal;color:var(--honey)}
+.pitch p{color:var(--mu);font-size:16px;line-height:1.5;text-wrap:pretty}
+.journey{margin-top:32px;display:flex;flex-direction:column;gap:6px}
+.jstep{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:14px;color:var(--mu2);transition:.3s}
+.jstep .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1.5px solid currentColor;font:600 13px var(--fd);flex:none}
+.jstep.on{background:rgba(255,185,56,.1);color:var(--tx)}
+.jstep.on .n{background:var(--honey);color:#2a1a00;border-color:var(--honey)}
+.jstep.done{color:var(--mu)}
+.jstep.done .n{background:rgba(46,230,166,.15);border-color:var(--mint);color:var(--mint)}
+
+/* phone */
+.phone{width:390px;height:844px;border-radius:56px;background:#000;padding:11px;box-shadow:0 0 0 2px #2b2747,0 40px 120px rgba(0,0,0,.6),0 0 80px rgba(166,124,255,.15);flex:none;transform-origin:center}
+.screen{position:relative;width:100%;height:100%;border-radius:46px;overflow:hidden;background:var(--bg);isolation:isolate}
+.island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:118px;height:34px;background:#000;border-radius:20px;z-index:100}
+.status{position:absolute;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;font:600 15px var(--fb);z-index:90;pointer-events:none}
+.status .ic{display:flex;gap:6px;align-items:center}
+@media (max-width:500px){
+  .stagewrap{padding:0}
+  .phone{width:100vw;height:100dvh;border-radius:0;padding:0;box-shadow:none;transform:none!important}
+  .screen{border-radius:0}
+  .island{display:none}
+}
+.scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:56px 18px 110px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+
+/* common */
+.row{display:flex;align-items:center}
+.between{justify-content:space-between}
+.h2{font:600 21px/1.1 var(--fd)}
+.sub{color:var(--mu);font-size:13.5px;line-height:1.45}
+.sec{margin-top:26px}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.link{color:var(--honey);font:600 13px var(--fb)}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 22px;border-radius:18px;font:600 16px var(--fd);letter-spacing:.01em;transition:transform .12s, filter .2s}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:linear-gradient(180deg,#FFCB5C,#FF9F1C);color:#3A2100;box-shadow:0 6px 0 #C46A00,0 12px 24px rgba(255,159,28,.35)}
+.btn.primary:active{box-shadow:0 2px 0 #C46A00;transform:translateY(4px)}
+.btn.ghost{background:var(--s2);color:var(--tx)}
+.btn.block{width:100%}
+.btn.sm{height:40px;border-radius:14px;font-size:14px;padding:0 16px}
+.btn.primary.sm{box-shadow:0 4px 0 #C46A00}
+.pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:99px;font:600 12px var(--fb)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px rgba(46,230,166,.2)}
+
+/* bear logo */
+.bear{position:relative;flex:none}
+.bear .ear{position:absolute;top:0;width:38%;height:38%;border-radius:50%;background:var(--honey2)}
+.bear .ear::after{content:"";position:absolute;inset:25%;border-radius:50%;background:#FFD27A}
+.bear .ear.l{left:2%}.bear .ear.r{right:2%}
+.bear .head{position:absolute;left:8%;right:8%;top:14%;bottom:0;border-radius:50%;background:linear-gradient(160deg,#FFC94D,#FF9A1F)}
+.bear .snout{position:absolute;left:30%;right:30%;bottom:10%;height:34%;border-radius:50%;background:#FFE6B0}
+.bear .snout::after{content:"";position:absolute;left:36%;right:36%;top:18%;height:30%;border-radius:50%;background:#3A2100}
+.bear .eye{position:absolute;top:42%;width:11%;height:13%;border-radius:50%;background:#3A2100}
+.bear .eye.l{left:30%}.bear .eye.r{right:30%}
+
+/* header */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:6px 0 4px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{font:700 20px/1 var(--fd);letter-spacing:.01em}
+.brand small{display:block;font:500 10.5px var(--fb);color:var(--mu);letter-spacing:.14em;text-transform:uppercase;margin-top:3px}
+.bal{display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 12px;border-radius:14px;background:var(--s1);border:1px solid rgba(255,185,56,.3)}
+.bal .amt{font:600 17px var(--fd);color:var(--honey)}
+.bal .wal{width:28px;height:28px;border-radius:10px;background:rgba(255,185,56,.15);display:grid;place-items:center}
+.avatar{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,var(--violet),var(--coral));display:grid;place-items:center;font:600 15px var(--fd);margin-left:8px;position:relative}
+.avatar::after{content:"";position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:var(--mint);border:2px solid var(--bg)}
+.bump{animation:bump .6s}
+@keyframes bump{0%{transform:scale(1)}30%{transform:scale(1.15)}100%{transform:scale(1)}}
+
+/* hero */
+.hero{position:relative;margin-top:14px;border-radius:28px;overflow:hidden;padding:22px 20px 20px;min-height:226px;background:linear-gradient(145deg,#5B2EE0 0%,#8B3FD9 45%,#E2477A 100%)}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(260px 200px at 95% 10%,rgba(255,200,80,.55),transparent 60%),repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 2px,transparent 2px 14px)}
+.hero h1{position:relative;font:700 29px/1.02 var(--fd);max-width:220px;text-wrap:balance}
+.hero p{position:relative;font-size:13.5px;line-height:1.45;color:rgba(255,255,255,.85);max-width:205px;margin-top:10px}
+.hero .chip{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding:7px 12px;border-radius:99px;background:rgba(0,0,0,.25);backdrop-filter:blur(8px);font:600 12px var(--fb)}
+.hero .art{position:absolute;right:-18px;top:30px;width:170px;height:190px}
+.fring{position:absolute;border-radius:50%;border:9px solid;animation:float 4s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.coin{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF1B8,#FFC23C 45%,#E08A00 100%);box-shadow:inset 0 -4px 0 rgba(0,0,0,.15),0 6px 16px rgba(0,0,0,.25);display:grid;place-items:center;font:700 var(--cs,16px) var(--fd);color:#9A5800}
+.coin::after{content:"";position:absolute;inset:14%;border-radius:50%;border:2px solid rgba(154,88,0,.35)}
+
+/* message strip */
+.quote{margin-top:14px;padding:16px 18px;border-radius:22px;background:var(--s1);border:1px dashed rgba(255,185,56,.45);display:flex;gap:14px;align-items:center}
+.quote .big{font:700 30px/1 var(--fd);color:var(--honey);flex:none;width:58px;text-align:center}
+.quote .big small{display:block;font:600 9.5px var(--fb);letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin-top:4px;text-decoration:line-through}
+.quote p{font:500 14px/1.4 var(--fb)}
+.quote p b{font-family:var(--fd);font-weight:600;color:var(--tx)}
+
+/* game cards */
+.gcard{border-radius:26px;overflow:hidden;background:var(--s1);border:1px solid var(--line);cursor:pointer;transition:transform .2s}
+.gcard:active{transform:scale(.98)}
+.gcard+.gcard{margin-top:14px}
+.gart{height:168px;position:relative;overflow:hidden}
+.gbody{padding:16px 18px 18px;display:flex;align-items:flex-end;gap:12px}
+.gbody .t{font:600 22px/1 var(--fd)}
+.gbody .d{color:var(--mu);font-size:13px;line-height:1.4;margin-top:6px}
+.tag{position:absolute;top:14px;left:14px;padding:6px 10px;border-radius:99px;background:rgba(0,0,0,.35);backdrop-filter:blur(8px);font:600 11.5px var(--fb);display:flex;gap:6px;align-items:center;z-index:2}
+
+/* progression */
+.prog{padding:18px}
+.prow{display:flex;align-items:center;gap:0;margin-top:10px}
+.lvl{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+.lvl .nd{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:600 13px var(--fd);position:relative;z-index:1}
+.lvl .amt{font:600 11px var(--fb)}
+.lvl::before{content:"";position:absolute;top:17px;left:-50%;right:50%;height:3px;background:currentColor;opacity:.35}
+.lvl:first-child::before{display:none}
+.cmp{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.cmprow{display:flex;align-items:center;gap:10px;font-size:12.5px;margin-top:8px}
+.cmprow .lab{width:92px;color:var(--mu);flex:none}
+.bar{flex:1;height:10px;border-radius:99px;background:var(--s2);overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:99px}
+.cmprow .v{width:58px;text-align:right;font:600 12px var(--fd);flex:none}
+
+/* payments */
+.ptile{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:700 20px var(--fd);color:#fff;flex:none;position:relative}
+.pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px}
+.pcell{display:flex;flex-direction:column;align-items:center;gap:6px;font:500 11px var(--fb);color:var(--mu);padding:10px 0 8px;border-radius:16px;background:var(--s2);border:1.5px solid transparent;transition:.2s}
+.pcell.def{border-color:var(--honey);color:var(--tx);background:rgba(255,185,56,.08)}
+.pcell .ptile{width:38px;height:38px;border-radius:12px;font-size:17px}
+.pcell .ck{position:absolute;right:-4px;top:-4px;width:16px;height:16px;border-radius:50%;background:var(--mint);border:2px solid var(--s2);display:grid;place-items:center}
+
+/* nav */
+.nav{position:absolute;left:12px;right:12px;bottom:14px;height:70px;border-radius:26px;background:rgba(28,24,56,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 11px var(--fb);color:var(--mu2);width:64px;height:56px;justify-content:center;border-radius:18px;transition:.2s}
+.nav button.on{color:var(--honey)}
+.nav button.on svg{filter:drop-shadow(0 0 8px rgba(255,185,56,.5))}
+
+/* game screen */
+.gscreen{position:absolute;inset:0;display:flex;flex-direction:column;padding:54px 18px 24px;background:radial-gradient(500px 400px at 50% 40%,#2a2260 0%,transparent 70%),var(--bg)}
+.ghdr{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ibtn{width:42px;height:42px;border-radius:14px;background:var(--s1);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.ibtn:active{transform:scale(.94)}
+.gtitle{display:flex;align-items:center;gap:8px;font:600 17px var(--fd)}
+.lvlpill{padding:0 12px;height:32px;border-radius:12px;background:var(--s2);display:flex;align-items:center;font:600 13px var(--fd);gap:5px}
+.lvlpill span{color:var(--mu);font-weight:500}
+.rewardchip{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 4px;border-radius:12px;background:rgba(255,185,56,.14);color:var(--honey);font:600 14px var(--fd)}
+.progwrap{margin-top:18px}
+.progtrack{height:12px;border-radius:99px;background:var(--s1);overflow:hidden;border:1px solid var(--line)}
+.progtrack i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--honey),var(--coral));transition:width .4s cubic-bezier(.2,.8,.3,1.2)}
+.board{margin:auto;position:relative;width:326px;max-width:100%;aspect-ratio:1;border-radius:28px;padding:8px;background:var(--s1);border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.05);touch-action:none}
+.board svg{width:100%;height:100%;display:block;touch-action:none;user-select:none}
+.gfoot{display:flex;gap:10px;justify-content:center}
+.toolbtn{flex:1;height:52px;border-radius:18px;background:var(--s1);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:8px;font:600 14px var(--fd)}
+.toolbtn:active{transform:scale(.97)}
+.hintline{text-align:center;color:var(--mu);font-size:13px;margin:12px 0 10px}
+
+/* arrows */
+.agrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;height:100%}
+.acell{border-radius:16px;background:rgba(255,255,255,.03);position:relative}
+.arrow{position:absolute;inset:0;border-radius:16px;display:grid;place-items:center;cursor:pointer;transition:transform .45s cubic-bezier(.5,0,.8,.4),opacity .45s;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.arrow svg{width:46%;height:46%}
+.arrow.shake{animation:shake .35s}
+@keyframes shake{0%,100%{translate:0}20%{translate:-6px}40%{translate:6px}60%{translate:-4px}80%{translate:4px}}
+.arrow.blocked{outline:3px solid #fff;outline-offset:-3px}
+
+/* overlays */
+.ov{position:absolute;inset:0;z-index:120;display:flex;flex-direction:column;animation:fade .3s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.dim{background:rgba(8,6,20,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.complete{align-items:center;justify-content:center;padding:28px;text-align:center}
+.complete .panel{width:100%;border-radius:32px;background:linear-gradient(180deg,#2A2358,#1C1838);border:1px solid rgba(255,255,255,.1);padding:28px 22px 22px;position:relative;animation:pop .5s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.stars{display:flex;justify-content:center;gap:6px;margin-top:-62px;margin-bottom:6px}
+.star{width:44px;height:44px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);background:linear-gradient(180deg,#FFE27A,#FFA41C);animation:pop .5s backwards}
+.star.mid{width:58px;height:58px;margin-top:-10px}
+.complete h2{font:700 30px/1 var(--fd);margin-top:6px}
+.complete p{color:var(--mu);font-size:14px;line-height:1.45;margin:10px auto 0;max-width:260px}
+.coinstage{position:relative;height:150px;display:grid;place-items:center;margin:8px 0 4px}
+.rays{position:absolute;width:190px;height:190px;border-radius:50%;background:repeating-conic-gradient(rgba(255,194,60,.22) 0 12deg,transparent 12deg 30deg);animation:spin 10s linear infinite;mask:radial-gradient(circle,#000 30%,transparent 70%);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bigcoin{width:96px;height:96px;--cs:40px;animation:coinspin 2.4s ease-in-out infinite}
+@keyframes coinspin{0%,100%{transform:rotateY(0) translateY(0)}25%{transform:rotateY(180deg) translateY(-8px)}50%{transform:rotateY(360deg) translateY(0)}}
+.rewardamt{font:700 46px/1 var(--fd);color:var(--honey);text-shadow:0 4px 24px rgba(255,185,56,.5)}
+.rewardamt small{display:block;font:600 11px var(--fb);color:var(--mu);letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px;text-shadow:none}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:130}
+.confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(900px) rotate(720deg)}}
+
+/* ad */
+.ad{background:#000;z-index:140}
+.adtop{position:absolute;top:54px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;z-index:3}
+.adlabel{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.14);font:600 11px var(--fb);letter-spacing:.06em}
+.adcount{width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.5);display:grid;place-items:center;font:600 15px var(--fd);position:relative}
+.adcount svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.adbody{flex:1;position:relative;overflow:hidden;background:linear-gradient(170deg,#0E3B2E,#0B231C 60%,#06120E);display:flex;flex-direction:column;justify-content:flex-end;padding:0 24px 40px}
+.adbody .planet{position:absolute;border-radius:50%}
+.adbody h3{font:700 44px/.95 var(--fd);position:relative;text-wrap:balance}
+.adbody p{position:relative;color:rgba(255,255,255,.7);margin-top:12px;font-size:15px;line-height:1.4}
+.adprog{height:4px;background:rgba(255,255,255,.15)}
+.adprog i{display:block;height:100%;background:var(--honey);transition:width .1s linear}
+.adfoot{padding:16px 20px 30px;background:#000}
+
+/* reward confirm */
+.confirm{background:var(--bg);z-index:150;padding:70px 22px 26px;text-align:center;align-items:stretch}
+.okring{width:110px;height:110px;margin:10px auto 0;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(46,230,166,.25),transparent 70%);position:relative}
+.okring::before{content:"";position:absolute;inset:14px;border-radius:50%;background:var(--mint);box-shadow:0 0 40px rgba(46,230,166,.5)}
+.okring svg{position:relative}
+.spinner{width:64px;height:64px;border-radius:50%;border:5px solid var(--s2);border-top-color:var(--honey);animation:spin .8s linear infinite;margin:32px auto 22px}
+.confirm h2{font:700 28px/1.05 var(--fd);margin-top:18px}
+.confirm .msg{color:var(--mu);font-size:15px;line-height:1.45;margin:10px auto 0;max-width:290px}
+.confirm .msg b{color:var(--tx)}
+.methodcard{margin-top:22px;padding:14px;border-radius:22px;background:var(--s1);border:1px solid var(--line);display:flex;align-items:center;gap:12px;text-align:left}
+.balcard{margin-top:12px;padding:18px;border-radius:22px;background:linear-gradient(135deg,rgba(255,185,56,.16),rgba(255,92,122,.1));border:1px solid rgba(255,185,56,.25);display:flex;justify-content:space-between;align-items:center;text-align:left}
+.balcard .v{font:700 32px/1 var(--fd);color:var(--honey)}
+.delta{font:600 13px var(--fd);color:var(--mint);background:rgba(46,230,166,.12);padding:6px 10px;border-radius:10px}
+.receipt{margin-top:12px;display:flex;justify-content:space-between;font-size:12px;color:var(--mu2);padding:0 4px}
+
+/* sheet */
+.sheetbg{position:absolute;inset:0;background:rgba(5,4,14,.6);z-index:160;animation:fade .25s}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:161;background:#1A1636;border-radius:32px 32px 0 0;padding:10px 20px 30px;max-height:88%;overflow-y:auto;animation:up .35s cubic-bezier(.2,.9,.3,1);border-top:1px solid var(--line);scrollbar-width:none}
+@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--s3);margin:0 auto 16px}
+.mrow{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:var(--s1);border:1.5px solid transparent;margin-top:8px;transition:.2s}
+.mrow.def{border-color:rgba(255,185,56,.6)}
+.mrow .nm{font:600 15px var(--fd)}
+.mrow .st{font-size:12px;color:var(--mu);margin-top:2px}
+.radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--s3);display:grid;place-items:center;flex:none}
+.radio.on{border-color:var(--honey)}
+.radio.on::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--honey)}
+.mini{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--s3);border-top-color:var(--honey);animation:spin .7s linear infinite}
+.txrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.txrow:last-child{border:0}
+.txic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;flex:none}
+.txrow .a{margin-left:auto;font:600 15px var(--fd);color:var(--mint);text-align:right}
+.txrow .a small{display:block;font:500 11px var(--fb);color:var(--mu2);margin-top:2px}
+
+.toast{position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:200;background:#fff;color:#1a1636;padding:10px 16px;border-radius:14px;font:600 13px var(--fb);box-shadow:0 10px 30px rgba(0,0,0,.4);animation:tin .3s;white-space:nowrap;display:flex;gap:8px;align-items:center}
+@keyframes tin{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.stat{padding:14px;border-radius:20px;background:var(--s1);border:1px solid var(--line)}
+.stat .k{font-size:12px;color:var(--mu)}
+.stat .v{font:600 24px/1 var(--fd);margin-top:8px}
+.settingrow{display:flex;align-items:center;justify-content:space-between;padding:16px;font:500 15px var(--fb);border-bottom:1px solid var(--line)}
+.settingrow:last-child{border:0}
+.toggle{width:46px;height:28px;border-radius:99px;background:var(--s3);position:relative;transition:.2s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.toggle.on{background:var(--mint)}
+.toggle.on::after{left:21px}
+.fadein{animation:fade .35s}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+/* ---------------- constants ---------------- */
+const REWARD = 0.10;
+const COLORS = { R:'#FF5C7A', Y:'#FFC23C', G:'#2EE6A6', B:'#4DA8FF', P:'#A67CFF' };
+const METHODS = [
+  { id:'paypal',  name:'PayPal',   bg:'#003087', glyph:'P', handle:'alex.morgan@gmail.com', italic:true },
+  { id:'venmo',   name:'Venmo',    bg:'#008CFF', glyph:'V', handle:'@alex-morgan', italic:true },
+  { id:'cashapp', name:'Cash App', bg:'#00C244', glyph:'$', handle:'$alexmorgan' },
+  { id:'monzo',   name:'Monzo',    bg:'#14233C', glyph:'M', handle:'•••• 4821', ring:'#FF4F40' },
+  { id:'revolut', name:'Revolut',  bg:'#0A0A0A', glyph:'R', handle:'@alexm', border:true },
+];
+const mById = id => METHODS.find(m=>m.id===id);
+const fmt = v => '$' + v.toFixed(2);
+
+/* ---------------- tiny components ---------------- */
+function Bear({ size=40 }) {
+  return (<div className="bear" style={{width:size,height:size}}>
+    <div className="ear l"/><div className="ear r"/>
+    <div className="head"><div className="eye l"/><div className="eye r"/><div className="snout"/></div>
+  </div>);
+}
+function PayTile({ m, size=44, cls='ptile' }) {
+  return (<div className={cls} style={{width:size,height:size,background:m.bg,fontStyle:m.italic?'italic':'normal',
+    boxShadow: m.ring?`inset 0 0 0 3px ${m.ring}`: m.border?'inset 0 0 0 1.5px rgba(255,255,255,.25)':'none', fontSize:size*0.44}}>{m.glyph}</div>);
+}
+function Coin({ size=28, style }) { return <div className="coin" style={{width:size,height:size,'--cs':size*0.45+'px',...style}}>$</div>; }
+function AnimNum({ value, dur=900 }) {
+  const [v,setV] = useState(value); const prev = useRef(value);
+  useEffect(()=>{ const from=prev.current, to=value; if(from===to) return; const t0=performance.now(); let raf;
+    const step=t=>{ const p=Math.min(1,(t-t0)/dur); const e=1-Math.pow(1-p,3); setV(from+(to-from)*e); if(p<1) raf=requestAnimationFrame(step); else prev.current=to; };
+    raf=requestAnimationFrame(step); return ()=>cancelAnimationFrame(raf); },[value]);
+  return <>{fmt(v)}</>;
+}
+const Icon = {
+  wallet: (c='#FFB938')=> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1.2" fill={c}/></svg>,
+  home: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>,
+  games: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="3.5"/><rect x="4" y="13" width="7" height="7" rx="3.5"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>,
+  earn: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 20h16"/><path d="M7 16v-4M12 16V8M17 16v-7"/></svg>,
+  user: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>,
+  back: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7"/></svg>,
+  pause: <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>,
+  check: (c='#0B2A1F',s=20)=> <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>,
+  play: <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>,
+  reset: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg>,
+  bulb: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>,
+  lock: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>,
+  shield: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>,
+};
+function Arrow({ dir=0, color='#fff', size }) {
+  return <svg viewBox="0 0 24 24" style={{transform:`rotate(${dir*90}deg)`,width:size,height:size}} fill="none" stroke={color} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20V5M5.5 11 12 4.5 18.5 11"/></svg>;
+}
+
+/* ---------------- illustrations ---------------- */
+function RingsArt() {
+  const pts = [[60,46,'R'],[150,46,'Y'],[240,46,'G'],[60,122,'B'],[150,122,'P'],[240,122,'R']];
+  return (<div className="gart" style={{background:'radial-gradient(260px 160px at 70% 40%,#3b2a7a,transparent 70%),linear-gradient(160deg,#241C52,#171334)'}}>
+    <div className="tag"><span className="dot"/> {fmt(REWARD)} per level</div>
+    <svg viewBox="0 0 300 168" style={{position:'absolute',inset:0,width:'100%',height:'100%'}} preserveAspectRatio="xMidYMid slice">
+      <g strokeLinecap="round" strokeLinejoin="round" fill="none" opacity=".9">
+        <polyline points="200,40 200,84 290,84" stroke={COLORS.Y} strokeWidth="14"/>
+        <polyline points="200,128 250,128 250,160" stroke={COLORS.G} strokeWidth="14"/>
+      </g>
+      {[[200,40,'Y'],[290,84,'Y'],[200,128,'G'],[250,160,'G'],[140,40,'B'],[140,128,'R'],[95,84,'P']].map(([x,y,c],i)=>
+        <circle key={i} cx={x} cy={y} r="15" fill="#171334" stroke={COLORS[c]} strokeWidth="7" style={{filter:`drop-shadow(0 0 8px ${COLORS[c]})`}}/>)}
+    </svg>
+    <div style={{position:'absolute',left:18,top:56}}><Bear size={70}/></div>
+    <Coin size={30} style={{position:'absolute',left:86,top:120,animation:'float 3s infinite'}}/>
+  </div>);
+}
+function ArrowsArt() {
+  const cells = [[0,'Y'],[1,'R'],[0,'B'],[3,'G'],[2,'P'],[1,'Y'],[0,'R'],[1,'B'],[3,'Y'],[0,'G'],[2,'R'],[1,'P']];
+  return (<div className="gart" style={{background:'radial-gradient(260px 160px at 30% 40%,#5a2240,transparent 70%),linear-gradient(160deg,#3A1735,#1A1230)'}}>
+    <div className="tag"><span className="dot"/> {fmt(REWARD)} per level</div>
+    <div style={{position:'absolute',right:18,top:22,display:'grid',gridTemplateColumns:'repeat(4,34px)',gap:6,transform:'rotate(-6deg)'}}>
+      {cells.map(([d,c],i)=><div key={i} style={{width:34,height:34,borderRadius:10,background:COLORS[c],display:'grid',placeItems:'center',boxShadow:'inset 0 -3px 0 rgba(0,0,0,.2)',opacity: i===5?0.25:1}}><Arrow dir={d} color="#1a1033" size={18}/></div>)}
+    </div>
+    <div style={{position:'absolute',right:72,top:58,transform:'rotate(-6deg)',animation:'float 2.4s infinite'}}>
+      <div style={{width:34,height:34,borderRadius:10,background:COLORS.Y,display:'grid',placeItems:'center',translate:'0 -46px',boxShadow:'0 10px 20px rgba(0,0,0,.3)'}}><Arrow dir={1} color="#1a1033" size={18}/></div>
+    </div>
+    <div style={{position:'absolute',left:18,top:60}}><Bear size={62}/></div>
+  </div>);
+}
+function HeroArt() {
+  return (<div className="art">
+    <div className="fring" style={{width:84,height:84,right:40,top:0,borderColor:COLORS.Y}}/>
+    <div className="fring" style={{width:64,height:64,right:96,top:56,borderColor:COLORS.G,animationDelay:'-1s'}}/>
+    <div className="fring" style={{width:54,height:54,right:24,top:92,borderColor:COLORS.sky||COLORS.B,animationDelay:'-2s'}}/>
+    <Coin size={44} style={{position:'absolute',right:72,top:122,animation:'float 3s infinite -0.5s'}}/>
+    <Coin size={28} style={{position:'absolute',right:132,top:10,animation:'float 3.4s infinite -1.5s'}}/>
+  </div>);
+}
+
+/* ---------------- puzzles ---------------- */
+const BASE = {
+  R:[[0,0],[0,1],[0,2],[0,3],[1,3]],
+  Y:[[0,4],[1,4],[2,4],[3,4],[4,4]],
+  G:[[1,2],[1,1],[1,0],[2,0],[3,0],[4,0]],
+  B:[[2,1],[2,2],[2,3],[3,3],[4,3]],
+  P:[[3,1],[4,1],[4,2],[3,2]],
+};
+function makePuzzle(level){
+  const t = ((level-5)%4+4)%4;
+  const tf = ([r,c]) => t===0?[r,c]: t===1?[c,r]: t===2?[r,4-c]:[4-c,r];
+  const sol = {}; const ends = {};
+  for (const k in BASE){ sol[k]=BASE[k].map(tf); ends[k]=[sol[k][0], sol[k][sol[k].length-1]]; }
+  return { sol, ends };
+}
+const eq=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1];
+
+/* ---------------- Rings game ---------------- */
+function RingsGame({ level, onComplete, paused }) {
+  const puzzle = useMemo(()=>makePuzzle(level),[level]);
+  const [paths,setPaths] = useState({});
+  const pathsRef = useRef({}); const drag = useRef(null); const svgRef = useRef(null);
+  const [done,setDone] = useState(false);
+  const [moves,setMoves] = useState(0);
+  useEffect(()=>{ pathsRef.current={}; setPaths({}); setDone(false); setMoves(0); },[level]);
+
+  const N=5, S=62, PAD=0, W=N*S;
+  const endColor = cell => { for(const k in puzzle.ends) if(puzzle.ends[k].some(e=>eq(e,cell))) return k; return null; };
+  const isComplete = (p,k)=>{ const a=p[k]; if(!a||a.length<2) return false; const [e1,e2]=puzzle.ends[k];
+    return (eq(a[0],e1)&&eq(a[a.length-1],e2))||(eq(a[0],e2)&&eq(a[a.length-1],e1)); };
+  const connected = Object.keys(puzzle.ends).filter(k=>isComplete(paths,k)).length;
+  const total = Object.keys(puzzle.ends).length;
+
+  const cellFrom = e => { const r=svgRef.current.getBoundingClientRect();
+    const c=Math.floor((e.clientX-r.left)/r.width*N), rr=Math.floor((e.clientY-r.top)/r.height*N);
+    if(c<0||c>=N||rr<0||rr>=N) return null; return [rr,c]; };
+  const commit = p => { pathsRef.current=p; setPaths({...p}); };
+
+  const down = e => {
+    if(done||paused) return; const cell=cellFrom(e); if(!cell) return;
+    const p={...pathsRef.current}; const ec=endColor(cell);
+    if(ec){ p[ec]=[cell]; drag.current=ec; commit(p); }
+    else { for(const k in p){ const i=p[k].findIndex(x=>eq(x,cell)); if(i>=0){ p[k]=p[k].slice(0,i+1); drag.current=k; commit(p); break; } } }
+    if(drag.current) svgRef.current.setPointerCapture(e.pointerId);
+  };
+  const move = e => {
+    const k=drag.current; if(!k) return; const cell=cellFrom(e); if(!cell) return;
+    const p={...pathsRef.current}; let a=[...(p[k]||[])]; const last=a[a.length-1];
+    if(eq(cell,last)) return;
+    if(Math.abs(cell[0]-last[0])+Math.abs(cell[1]-last[1])!==1) return;
+    const idx=a.findIndex(x=>eq(x,cell));
+    if(idx>=0){ p[k]=a.slice(0,idx+1); commit(p); return; }
+    if(isComplete(p,k)) return;
+    const ec=endColor(cell);
+    if(ec && ec!==k) return;
+    if(ec===k && eq(cell,a[0])) return;
+    for(const o in p){ if(o===k) continue; const j=p[o].findIndex(x=>eq(x,cell)); if(j>=0) p[o]=p[o].slice(0,j); }
+    a.push(cell); p[k]=a; commit(p);
+  };
+  const up = () => {
+    if(!drag.current) return; drag.current=null; setMoves(m=>m+1);
+    const p=pathsRef.current; if(Object.keys(puzzle.ends).every(k=>isComplete(p,k)) && !done){ setDone(true); setTimeout(onComplete,900); }
+  };
+  const hint = () => { const k=Object.keys(puzzle.ends).find(k=>!isComplete(pathsRef.current,k)); if(!k) return;
+    const p={...pathsRef.current}; const solCells=puzzle.sol[k];
+    for(const o in p){ if(o===k) continue; const j=p[o].findIndex(x=>solCells.some(s=>eq(s,x))); if(j>=0) p[o]=p[o].slice(0,j); }
+    p[k]=[...solCells]; commit(p); setMoves(m=>m+1);
+    if(Object.keys(puzzle.ends).every(kk=>isComplete(p,kk))){ setDone(true); setTimeout(onComplete,900); } };
+  const reset = () => { commit({}); };
+
+  const ctr = ([r,c]) => [PAD+c*S+S/2, PAD+r*S+S/2];
+
+  return (<>
+    <div className="progwrap">
+      <div className="row between" style={{fontSize:12.5,color:'var(--mu)',marginBottom:8}}>
+        <span>Rings connected <b style={{color:'var(--tx)',fontFamily:'var(--fd)'}}>{connected}/{total}</b></span>
+        <span>Moves <b style={{color:'var(--tx)',fontFamily:'var(--fd)'}}>{moves}</b></span>
+      </div>
+      <div className="progtrack"><i style={{width:`${connected/total*100}%`}}/></div>
+    </div>
+    <div className="hintline">{done ? '✨ Puzzle solved!' : 'Drag from a ring to its matching colour'}</div>
+    <div className="board" style={done?{boxShadow:'0 0 0 3px var(--mint),0 0 60px rgba(46,230,166,.35)'}:null}>
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${W}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        {Array.from({length:N*N}).map((_,i)=>{ const r=Math.floor(i/N), c=i%N;
+          let fill='rgba(255,255,255,.035)';
+          for(const k in paths){ if(paths[k].some(x=>eq(x,[r,c]))) fill=COLORS[k]+'22'; }
+          return <rect key={i} x={c*S+3} y={r*S+3} width={S-6} height={S-6} rx="14" fill={fill}/>; })}
+        {Object.entries(paths).map(([k,a])=> a.length>1 && (
+          <g key={k}>
+            <polyline points={a.map(ctr).map(p=>p.join(',')).join(' ')} fill="none" stroke={COLORS[k]} strokeOpacity=".35" strokeWidth="30" strokeLinecap="round" strokeLinejoin="round"/>
+            <polyline points={a.map(ctr).map(p=>p.join(',')).join(' ')} fill="none" stroke={COLORS[k]} strokeWidth="18" strokeLinecap="round" strokeLinejoin="round"/>
+          </g>))}
+        {Object.entries(puzzle.ends).map(([k,es])=>es.map((e,i)=>{ const [x,y]=ctr(e); const ok=isComplete(paths,k);
+          return <g key={k+i} style={{filter:`drop-shadow(0 0 ${ok?12:6}px ${COLORS[k]})`}}>
+            <circle cx={x} cy={y} r="20" fill={ok?COLORS[k]:'#1C1838'} stroke={COLORS[k]} strokeWidth="7"/>
+            <circle cx={x} cy={y} r="6" fill={ok?'#1C1838':COLORS[k]}/>
+          </g>; }))}
+      </svg>
+    </div>
+    <div className="gfoot" style={{marginTop:18}}>
+      <button className="toolbtn" onClick={reset}>{Icon.reset} Reset</button>
+      <button className="toolbtn" onClick={hint}>{Icon.bulb} Hint</button>
+    </div>
+  </>);
+}
+
+/* ---------------- Arrows game ---------------- */
+const DIRS=[[-1,0],[0,1],[1,0],[0,-1]]; // up right down left
+function rng(seed){ let s=seed; return ()=>{ s=(s*16807)%2147483647; return (s-1)/2147483646; }; }
+function solvable(g){ g=g.map(r=>[...r]); let changed=true;
+  const free=(r,c,d)=>{ let [dr,dc]=DIRS[d]; let rr=r+dr,cc=c+dc; while(rr>=0&&rr<4&&cc>=0&&cc<4){ if(g[rr][cc]) return false; rr+=dr; cc+=dc; } return true; };
+  while(changed){ changed=false; for(let r=0;r<4;r++)for(let c=0;c<4;c++){ const a=g[r][c]; if(a&&free(r,c,a.d)){ g[r][c]=null; changed=true; } } }
+  return g.every(r=>r.every(x=>!x)); }
+function makeArrows(level){ const R=rng(level*7919+13); const cols=Object.keys(COLORS);
+  for(let tries=0;tries<500;tries++){ const g=[]; for(let r=0;r<4;r++){ g.push([]); for(let c=0;c<4;c++){ g[r].push(R()<0.8?{d:Math.floor(R()*4),c:cols[Math.floor(R()*5)],id:r*4+c}:null); } }
+    if(solvable(g) && g.flat().filter(Boolean).length>=11) return g; }
+  return [[{d:0,c:'R',id:0}]]; }
+function ArrowsGame({ level, onComplete, paused }) {
+  const [grid,setGrid]=useState(()=>makeArrows(level));
+  const [flying,setFlying]=useState({}); const [shake,setShake]=useState(null);
+  const [done,setDone]=useState(false); const totalRef=useRef(0);
+  useEffect(()=>{ const g=makeArrows(level); totalRef.current=g.flat().filter(Boolean).length; setGrid(g); setDone(false); setFlying({}); },[level]);
+  const left = grid.flat().filter(Boolean).length - Object.keys(flying).length;
+  const tap=(r,c)=>{ if(paused||done) return; const a=grid[r][c]; if(!a||flying[a.id]) return;
+    const [dr,dc]=DIRS[a.d]; let rr=r+dr,cc=c+dc, blocked=false;
+    while(rr>=0&&rr<4&&cc>=0&&cc<4){ const b=grid[rr][cc]; if(b&&!flying[b.id]){ blocked=true; break; } rr+=dr; cc+=dc; }
+    if(blocked){ setShake(a.id); setTimeout(()=>setShake(null),380); return; }
+    setFlying(f=>({...f,[a.id]:true}));
+    setTimeout(()=>{ setGrid(g=>{ const n=g.map(x=>[...x]); n[r][c]=null;
+      if(n.flat().every(x=>!x)){ setDone(true); setTimeout(onComplete,700); } return n; }); },450);
+  };
+  const tot = totalRef.current || 1;
+  return (<>
+    <div className="progwrap">
+      <div className="row between" style={{fontSize:12.5,color:'var(--mu)',marginBottom:8}}>
+        <span>Arrows cleared <b style={{color:'var(--tx)',fontFamily:'var(--fd)'}}>{tot-left}/{tot}</b></span>
+        <span className="pill" style={{background:'rgba(166,124,255,.15)',color:'var(--violet)',height:22}}>Preview</span>
+      </div>
+      <div className="progtrack"><i style={{width:`${(tot-left)/tot*100}%`}}/></div>
+    </div>
+    <div className="hintline">{done?'✨ Board cleared!':'Tap an arrow to send it flying — if its path is clear'}</div>
+    <div className="board" style={{padding:12,overflow:'hidden'}}>
+      <div className="agrid">
+        {grid.map((row,r)=>row.map((a,c)=>(<div key={r+'-'+c} className="acell">
+          {a && <div className={'arrow'+(shake===a.id?' shake blocked':'')} onClick={()=>tap(r,c)}
+            style={{background:COLORS[a.c],transform:flying[a.id]?`translate(${DIRS[a.d][1]*420}px,${DIRS[a.d][0]*420}px)`:'none',opacity:flying[a.id]?0:1}}>
+            <Arrow dir={a.d} color="#1a1033"/></div>}
+        </div>)))}
+      </div>
+    </div>
+    <div className="gfoot" style={{marginTop:18}}>
+      <button className="toolbtn" onClick={()=>{ const g=makeArrows(level); setGrid(g); setFlying({}); }}>{Icon.reset} Restart</button>
+    </div>
+  </>);
+}
+
+/* ---------------- Game screen ---------------- */
+function GameScreen({ game, level, onBack, onComplete, balance, bump }) {
+  const [paused,setPaused]=useState(false);
+  const [key,setKey]=useState(0);
+  const isRings = game==='rings';
+  return (<div className="gscreen fadein">
+    <div className="ghdr">
+      <button className="ibtn" onClick={onBack} aria-label="Back">{Icon.back}</button>
+      <div className="gtitle"><Bear size={26}/>{isRings?'Bear Rings':'Bear Arrows'}</div>
+      <button className="ibtn" onClick={()=>setPaused(true)} aria-label="Pause">{Icon.pause}</button>
+    </div>
+    <div className="row between" style={{marginTop:14}}>
+      <div className="lvlpill"><span>Level</span>{String(level).padStart(2,'0')}</div>
+      <div className="row" style={{gap:8}}>
+        <div className="pill" style={{background:'var(--s1)',color:'var(--mu)',height:32,borderRadius:12}}>Wallet <b className={bump?'bump':''} style={{color:'var(--tx)',fontFamily:'var(--fd)',fontSize:14}}><AnimNum value={balance}/></b></div>
+        <div className="rewardchip"><Coin size={24}/>+{fmt(REWARD)}</div>
+      </div>
+    </div>
+    {isRings ? <RingsGame key={key} level={level} onComplete={onComplete} paused={paused}/>
+             : <ArrowsGame key={key} level={level} onComplete={onComplete} paused={paused}/>}
+    {paused && (<div className="ov dim complete">
+      <div className="panel">
+        <div style={{display:'flex',justifyContent:'center'}}><Bear size={64}/></div>
+        <h2 style={{fontSize:26,marginTop:12}}>Paused</h2>
+        <p>Level {String(level).padStart(2,'0')} · finish it to unlock your {fmt(REWARD)} reward.</p>
+        <div style={{display:'flex',flexDirection:'column',gap:10,marginTop:20}}>
+          <button className="btn primary block" onClick={()=>setPaused(false)}>{Icon.play} Resume</button>
+          <button className="btn ghost block" onClick={()=>{setKey(k=>k+1);setPaused(false);}}>Restart level</button>
+          <button className="btn ghost block" onClick={onBack}>Quit to Home</button>
+        </div>
+      </div>
+    </div>)}
+  </div>);
+}
+
+/* ---------------- Overlays: complete / ad / confirm ---------------- */
+function Confetti(){ const pieces=useMemo(()=>Array.from({length:40}).map((_,i)=>({l:Math.random()*100,d:Math.random()*0.8,t:1.8+Math.random()*1.4,c:Object.values(COLORS)[i%5],w:6+Math.random()*6})),[]);
+  return <div className="confetti">{pieces.map((p,i)=><i key={i} style={{left:p.l+'%',background:p.c,width:p.w,animationDuration:p.t+'s',animationDelay:p.d+'s'}}/>)}</div>; }
+
+function LevelComplete({ level, game, onClaim }) {
+  return (<div className="ov dim complete">
+    <Confetti/>
+    <div className="panel" style={{marginTop:30}}>
+      <div className="stars"><div className="star" style={{animationDelay:'.1s'}}/><div className="star mid" style={{animationDelay:'.25s'}}/><div className="star" style={{animationDelay:'.4s'}}/></div>
+      <div style={{font:'600 12px var(--fb)',letterSpacing:'.14em',color:'var(--mu)',textTransform:'uppercase'}}>{game==='rings'?'Bear Rings':'Bear Arrows'} · Level {String(level).padStart(2,'0')}</div>
+      <h2>Level Completed!</h2>
+      <p>Great job! You've earned a reward for completing this level.</p>
+      <div className="coinstage"><div className="rays"/><Coin size={96} style={{'--cs':'42px',animation:'coinspin 2.4s ease-in-out infinite'}}/></div>
+      <div className="rewardamt"><small>Your reward</small>{fmt(REWARD)}</div>
+      <button className="btn primary block" style={{marginTop:22}} onClick={onClaim}>{Icon.play} Watch Ad &amp; Claim Reward</button>
+      <div className="row" style={{justifyContent:'center',gap:6,marginTop:14,fontSize:12,color:'var(--mu)'}}>{Icon.shield} Paid now — no minimum balance, no waiting</div>
+    </div>
+  </div>);
+}
+
+function AdScreen({ onFinish }) {
+  const DUR=5; const [t,setT]=useState(0);
+  useEffect(()=>{ const t0=performance.now(); const id=setInterval(()=>{ const e=(performance.now()-t0)/1000; setT(Math.min(DUR,e)); if(e>=DUR) clearInterval(id); },100); return ()=>clearInterval(id); },[]);
+  const left=Math.ceil(DUR-t); const finished=t>=DUR; const C=2*Math.PI*17;
+  return (<div className="ov ad">
+    <div className="adtop">
+      <div className="adlabel">SIMULATED AD · Sponsored</div>
+      <div className="adcount">
+        <svg width="40" height="40"><circle cx="20" cy="20" r="17" fill="none" stroke="rgba(255,255,255,.2)" strokeWidth="3"/><circle cx="20" cy="20" r="17" fill="none" stroke="#FFB938" strokeWidth="3" strokeDasharray={C} strokeDashoffset={C*(1-t/DUR)} strokeLinecap="round"/></svg>
+        {finished?Icon.check('#FFB938',16):left}
+      </div>
+    </div>
+    <div className="adbody">
+      <div className="planet" style={{width:340,height:340,right:-120,top:60,background:'radial-gradient(circle at 35% 35%,#7CF2C8,#18A97A 55%,#0B5A41)',boxShadow:'0 0 120px rgba(46,230,166,.35)',animation:'float 5s infinite'}}/>
+      <div className="planet" style={{width:90,height:90,left:30,top:140,background:'radial-gradient(circle at 35% 35%,#FFE5A3,#FFB938 60%,#B36A00)',animation:'float 4s infinite -1s'}}/>
+      <div className="planet" style={{width:40,height:40,left:170,top:110,background:'#FF5C7A',animation:'float 3s infinite -2s'}}/>
+      <div style={{position:'relative',font:'600 13px var(--fb)',letterSpacing:'.14em',color:'#7CF2C8',textTransform:'uppercase',marginBottom:12}}>Orbit Garden · Free to play</div>
+      <h3>Grow a whole planet. One seed at a time.</h3>
+      <p>The cosy space-gardening game. Available on iOS &amp; Android.</p>
+      <div className="row" style={{gap:10,marginTop:18,position:'relative'}}>
+        <div style={{width:52,height:52,borderRadius:14,background:'linear-gradient(135deg,#7CF2C8,#18A97A)'}}/>
+        <div><div style={{font:'600 15px var(--fd)'}}>Orbit Garden</div><div style={{fontSize:12,color:'rgba(255,255,255,.6)'}}>★ 4.8 · Simulation</div></div>
+        <div className="pill" style={{marginLeft:'auto',background:'#fff',color:'#0B231C',height:34,padding:'0 16px'}}>Install</div>
+      </div>
+    </div>
+    <div className="adprog"><i style={{width:`${t/DUR*100}%`}}/></div>
+    <div className="adfoot">
+      {finished
+        ? <button className="btn primary block fadein" onClick={onFinish}>{Icon.check('#3A2100',18)} Reward unlocked — Claim {fmt(REWARD)}</button>
+        : <div className="btn ghost block" style={{background:'#16131f',color:'var(--mu)',cursor:'default'}}>{Icon.lock} Reward unlocks in {left}s</div>}
+    </div>
+  </div>);
+}
+
+function RewardConfirm({ method, balance, onNext, onHome, level, game }) {
+  const [stage,setStage]=useState('sending');
+  useEffect(()=>{ const id=setTimeout(()=>setStage('done'),1500); return ()=>clearTimeout(id); },[]);
+  const m=mById(method);
+  const ref = useMemo(()=>'BG-'+Math.random().toString(36).slice(2,8).toUpperCase(),[]);
+  return (<div className="ov confirm">
+    {stage==='sending' ? (<div className="fadein" style={{marginTop:90}}>
+      <div className="spinner"/>
+      <h2 style={{fontSize:24}}>Sending {fmt(REWARD)} to {m.name}…</h2>
+      <p className="msg">Verifying ad view and processing your level reward.</p>
+    </div>) : (<div className="fadein" style={{display:'flex',flexDirection:'column',flex:1}}>
+      <Confetti/>
+      <div className="okring">{Icon.check('#0B2A1F',44)}</div>
+      <h2>Reward Paid!</h2>
+      <p className="msg">Your <b>{fmt(REWARD)}</b> reward has been added to your connected wallet.</p>
+      <div className="methodcard">
+        <PayTile m={m} size={46}/>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{font:'600 16px var(--fd)'}}>{m.name}</div>
+          <div style={{fontSize:12.5,color:'var(--mu)',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{m.handle}</div>
+        </div>
+        <div className="pill" style={{background:'rgba(46,230,166,.12)',color:'var(--mint)'}}><span className="dot" style={{width:6,height:6}}/>Connected</div>
+      </div>
+      <div className="balcard">
+        <div><div style={{fontSize:12,color:'var(--mu)'}}>Total earned</div><div className="v"><AnimNum value={balance} dur={1400}/></div></div>
+        <div className="delta">+{fmt(REWARD)}</div>
+      </div>
+      <div className="receipt"><span>{game==='rings'?'Bear Rings':'Bear Arrows'} · Level {String(level).padStart(2,'0')}</span><span>Ref {ref}</span></div>
+      <div style={{marginTop:'auto',display:'flex',flexDirection:'column',gap:10}}>
+        <button className="btn primary block" onClick={onNext}>Continue to Next Level →</button>
+        <button className="btn ghost block" onClick={onHome}>Back to Home</button>
+      </div>
+    </div>)}
+  </div>);
+}
+
+/* ---------------- Sheets ---------------- */
+function WalletSheet({ balance, history, method, onManage, onCashout }) {
+  const m=mById(method);
+  return (<>
+    <div className="grab"/>
+    <div className="row between"><div className="h2">Your Wallet</div><div className="pill" style={{background:'rgba(46,230,166,.12)',color:'var(--mint)'}}><span className="dot" style={{width:6,height:6}}/>Live</div></div>
+    <div className="balcard" style={{marginTop:14}}>
+      <div><div style={{fontSize:12,color:'var(--mu)'}}>Total earned</div><div className="v"><AnimNum value={balance}/></div>
+      <div style={{fontSize:12,color:'var(--mu)',marginTop:6}}>{history.length} levels · {fmt(REWARD)} each</div></div>
+      <Coin size={56} style={{'--cs':'24px'}}/>
+    </div>
+    <div className="methodcard" style={{marginTop:12}}>
+      <PayTile m={m} size={42}/>
+      <div style={{flex:1}}><div style={{font:'600 15px var(--fd)'}}>Auto-payout to {m.name}</div><div style={{fontSize:12,color:'var(--mu)'}}>Sent after every level &amp; ad</div></div>
+      <button className="link" onClick={onManage}>Change</button>
+    </div>
+    <div className="sechead" style={{marginTop:22}}><div style={{font:'600 16px var(--fd)'}}>Recent payouts</div></div>
+    <div>{history.slice(0,4).map((h,i)=><TxRow key={i} h={h}/>)}</div>
+    <div style={{display:'flex',gap:10,marginTop:16}}>
+      <button className="btn ghost" style={{flex:1}} onClick={onManage}>Manage Payments</button>
+      <button className="btn primary" style={{flex:1}} onClick={onCashout}>Payout history</button>
+    </div>
+  </>);
+}
+function TxRow({ h }) {
+  const m=mById(h.method);
+  return (<div className="txrow">
+    <div className="txic" style={{background:h.game==='rings'?'rgba(255,194,60,.14)':'rgba(255,92,122,.14)'}}>
+      {h.game==='rings'
+        ? <div style={{width:18,height:18,borderRadius:'50%',border:'4px solid var(--gold)'}}/>
+        : <Arrow dir={1} color="var(--coral)" size={20}/>}
+    </div>
+    <div style={{minWidth:0}}><div style={{font:'600 14.5px var(--fd)'}}>{h.game==='rings'?'Bear Rings':'Bear Arrows'} · Lv {String(h.level).padStart(2,'0')}</div>
+      <div style={{fontSize:12,color:'var(--mu)'}}>Paid to {m.name} · {h.time}</div></div>
+    <div className="a">+{fmt(h.amount)}<small>Completed</small></div>
+  </div>);
+}
+function PaymentsSheet({ conn, method, setConn, setMethod, toast }) {
+  const [busy,setBusy]=useState(null);
+  const connect = id => { setBusy(id); setTimeout(()=>{ setConn(c=>({...c,[id]:true})); setBusy(null); toast(`${mById(id).name} connected (simulated)`); },1200); };
+  const disconnect = id => { if(id===method){ toast('Choose another default first'); return; } setConn(c=>({...c,[id]:false})); toast(`${mById(id).name} disconnected`); };
+  return (<>
+    <div className="grab"/>
+    <div className="h2">Manage Payments</div>
+    <div className="sub" style={{marginTop:6}}>Choose where each level reward is sent. You can switch any time.</div>
+    <div style={{marginTop:10}}>
+      {METHODS.map(m=>{ const on=conn[m.id]; const def=method===m.id;
+        return (<div key={m.id} className={'mrow'+(def?' def':'')}>
+          <PayTile m={m} size={44}/>
+          <div style={{flex:1,minWidth:0}}>
+            <div className="nm">{m.name} {def && <span className="pill" style={{height:20,background:'rgba(255,185,56,.15)',color:'var(--honey)',fontSize:10.5,marginLeft:4}}>DEFAULT</span>}</div>
+            <div className="st">{on? <span style={{color:'var(--mint)'}}>● Connected · {m.handle}</span> : 'Not connected'}</div>
+          </div>
+          {busy===m.id ? <div className="mini"/> :
+           on ? (<div className="row" style={{gap:10}}>
+                  {!def && <button style={{fontSize:12,color:'var(--mu2)'}} onClick={()=>disconnect(m.id)}>Remove</button>}
+                  <button className={'radio'+(def?' on':'')} onClick={()=>{setMethod(m.id); toast(`Rewards will go to ${m.name}`);}} aria-label="Set default"/>
+                </div>)
+              : <button className="btn primary sm" onClick={()=>connect(m.id)}>Connect</button>}
+        </div>); })}
+    </div>
+    <div className="row" style={{gap:8,marginTop:16,fontSize:12,color:'var(--mu)',justifyContent:'center'}}>{Icon.shield} Simulated — no real accounts are linked in this prototype</div>
+  </>);
+}
+
+/* ---------------- Tabs ---------------- */
+function Header({ balance, bump, onWallet, onProfile }) {
+  return (<div className="hdr">
+    <div className="brand"><Bear size={38}/><div><b>Bear Games</b><small>Paid every level</small></div></div>
+    <div className="row">
+      <button className={'bal'+(bump?' bump':'')} onClick={onWallet}><span className="amt"><AnimNum value={balance}/></span><span className="wal">{Icon.wallet()}</span></button>
+      <button className="avatar" onClick={onProfile}>AM</button>
+    </div>
+  </div>);
+}
+
+function Home({ balance, history, method, conn, open, go, openSheet }) {
+  const m=mById(method);
+  const recent = history.slice(0,5).reverse();
+  return (<>
+    <div className="hero">
+      <HeroArt/>
+      <h1>Play Games. Earn Real Rewards.</h1>
+      <p>Complete a level, watch a short advert, and receive your reward.</p>
+      <div className="chip"><span className="dot"/> {fmt(REWARD)} paid after every level</div>
+    </div>
+
+    <div className="quote">
+      <div className="big">Lv 1<small>Lv 1,000</small></div>
+      <p><b>Why wait until level 1,000 to get paid?</b> Complete a level, watch an advert, and earn your reward.</p>
+    </div>
+
+    <div className="sec">
+      <div className="sechead"><div className="h2">Choose your game</div><button className="link" onClick={()=>go('games')}>See all</button></div>
+      <div className="gcard" onClick={()=>open('rings')}>
+        <RingsArt/>
+        <div className="gbody">
+          <div style={{flex:1}}><div className="t">Bear Rings</div><div className="d">Connect the rings, solve the puzzle, and earn rewards.</div></div>
+          <button className="btn primary sm" onClick={e=>{e.stopPropagation();open('rings');}}>{Icon.play} Play Now</button>
+        </div>
+      </div>
+      <div className="gcard" onClick={()=>open('arrows')}>
+        <ArrowsArt/>
+        <div className="gbody">
+          <div style={{flex:1}}><div className="t">Bear Arrows</div><div className="d">Navigate the arrows, complete challenges, and earn rewards.</div></div>
+          <button className="btn primary sm" onClick={e=>{e.stopPropagation();open('arrows');}}>{Icon.play} Play Now</button>
+        </div>
+      </div>
+    </div>
+
+    <div className="sec">
+      <div className="sechead"><div className="h2">Every Level. Every Reward.</div></div>
+      <div className="card prog">
+        <div className="sub">Finish a level and watch the required advert. Your reward goes straight to your wallet. No minimum balance and no waiting.</div>
+        <div className="prow" style={{color:'var(--mint)'}}>
+          {[1,2,3,4,5].map(i=>{ const paid=i<=4; return (<div key={i} className="lvl" style={{color:paid?'var(--mint)':'var(--honey)'}}>
+            <div className="nd" style={{background:paid?'var(--mint)':'transparent',border:paid?'none':'2.5px dashed var(--honey)',color:paid?'#0B2A1F':'var(--honey)'}}>{paid?Icon.check('#0B2A1F',16):i}</div>
+            <div className="amt" style={{color:paid?'var(--tx)':'var(--honey)'}}>{paid?'+'+fmt(REWARD):'Next'}</div>
+          </div>); })}
+        </div>
+        <div className="cmp">
+          <div style={{font:'600 12px var(--fb)',letterSpacing:'.1em',textTransform:'uppercase',color:'var(--mu)'}}>Paid out after 5 levels</div>
+          <div className="cmprow"><span className="lab" style={{color:'var(--tx)'}}>Bear Games</span><div className="bar"><i style={{width:'100%',background:'linear-gradient(90deg,var(--mint),#7CF2C8)'}}/></div><span className="v" style={{color:'var(--mint)'}}>$0.50</span></div>
+          <div className="cmprow"><span className="lab">Typical apps</span><div className="bar"><i style={{width:'3%',background:'var(--mu2)'}}/></div><span className="v" style={{color:'var(--mu)'}}>$0.00</span></div>
+          <div style={{fontSize:11.5,color:'var(--mu2)',marginTop:8}}>Typical apps hold your coins until you reach a high cash-out threshold.</div>
+        </div>
+      </div>
+    </div>
+
+    <div className="sec">
+      <div className="sechead"><div className="h2">Wallet &amp; Payments</div><button className="link" onClick={()=>openSheet('wallet')}>Open wallet</button></div>
+      <div className="card" style={{padding:16}}>
+        <div className="row" style={{gap:12}}>
+          <PayTile m={m} size={46}/>
+          <div style={{flex:1,minWidth:0}}>
+            <div className="row" style={{gap:6,font:'600 16px var(--fd)'}}>{m.name}<span className="pill" style={{height:22,background:'rgba(46,230,166,.12)',color:'var(--mint)',fontSize:11}}><span className="dot" style={{width:6,height:6}}/>Connected</span></div>
+            <div style={{fontSize:12.5,color:'var(--mu)',marginTop:2,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>Rewards sent to {m.handle}</div>
+          </div>
+        </div>
+        <div className="pgrid">
+          {METHODS.map(x=>(<button key={x.id} className={'pcell'+(x.id===method?' def':'')} onClick={()=>openSheet('payments')}>
+            <div style={{position:'relative'}}><PayTile m={x} size={38}/>{conn[x.id] && <span className="ck">{Icon.check('#0B2A1F',9)}</span>}</div>{x.name}
+          </button>))}
+        </div>
+        <button className="btn ghost block" style={{marginTop:14,height:46}} onClick={()=>openSheet('payments')}>Manage Payments</button>
+      </div>
+    </div>
+    <div style={{textAlign:'center',fontSize:11.5,color:'var(--mu2)',marginTop:22}}>Prototype · ads &amp; payouts are simulated</div>
+  </>);
+}
+
+function Games({ open, levels, history }) {
+  const earned = g => history.filter(h=>h.game===g).length*REWARD;
+  return (<>
+    <div className="h2" style={{fontSize:26,marginTop:8}}>Games</div>
+    <div className="sub" style={{marginTop:4}}>Two puzzles, one promise: get paid every level.</div>
+    <div className="sec">
+      {[['rings','Bear Rings','Connect the rings, solve the puzzle, and earn rewards.',RingsArt],['arrows','Bear Arrows','Navigate the arrows, complete challenges, and earn rewards.',ArrowsArt]].map(([id,t,d,Art])=>(
+        <div key={id} className="gcard" onClick={()=>open(id)}>
+          <Art/>
+          <div className="gbody" style={{flexDirection:'column',alignItems:'stretch'}}>
+            <div><div className="t">{t}</div><div className="d">{d}</div></div>
+            <div className="row" style={{gap:8,marginTop:12}}>
+              <div className="stat" style={{flex:1,padding:10}}><div className="k">Next level</div><div className="v" style={{fontSize:18,marginTop:4}}>{String(levels[id]).padStart(2,'0')}</div></div>
+              <div className="stat" style={{flex:1,padding:10}}><div className="k">Earned</div><div className="v" style={{fontSize:18,marginTop:4,color:'var(--mint)'}}>{fmt(earned(id))}</div></div>
+              <button className="btn primary sm" style={{height:56}} onClick={e=>{e.stopPropagation();open(id);}}>{Icon.play} Play</button>
+            </div>
+          </div>
+        </div>))}
+    </div>
+  </>);
+}
+
+function Earnings({ balance, history, method, openSheet }) {
+  const m=mById(method);
+  return (<>
+    <div className="h2" style={{fontSize:26,marginTop:8}}>Earnings</div>
+    <div className="balcard" style={{marginTop:14,padding:20}}>
+      <div><div style={{fontSize:12,color:'var(--mu)'}}>Total paid to you</div><div className="v" style={{fontSize:40}}><AnimNum value={balance}/></div>
+        <div style={{fontSize:12,color:'var(--mu)',marginTop:6}}>Auto-sent to {m.name}</div></div>
+      <Coin size={64} style={{'--cs':'28px',animation:'float 3s infinite'}}/>
+    </div>
+    <div className="statgrid">
+      <div className="stat"><div className="k">Levels paid</div><div className="v">{history.length}</div></div>
+      <div className="stat"><div className="k">Per level</div><div className="v" style={{color:'var(--honey)'}}>{fmt(REWARD)}</div></div>
+      <div className="stat"><div className="k">Cash-out minimum</div><div className="v" style={{color:'var(--mint)'}}>None</div></div>
+      <div className="stat"><div className="k">Avg. payout time</div><div className="v">~2s</div></div>
+    </div>
+    <div className="sec">
+      <div className="sechead"><div className="h2">Payout history</div><button className="link" onClick={()=>openSheet('payments')}>Payout method</button></div>
+      <div className="card" style={{padding:'4px 16px'}}>{history.map((h,i)=><TxRow key={i} h={h}/>)}</div>
+    </div>
+  </>);
+}
+
+function Profile({ method, openSheet, history }) {
+  const [notif,setNotif]=useState(true); const [sound,setSound]=useState(true);
+  const m=mById(method);
+  return (<>
+    <div style={{textAlign:'center',marginTop:16}}>
+      <div className="avatar" style={{width:84,height:84,borderRadius:28,fontSize:30,margin:'0 auto'}}>AM</div>
+      <div style={{font:'600 22px var(--fd)',marginTop:12}}>Alex Morgan</div>
+      <div className="sub">Bear Games player · {history.length} levels paid</div>
+    </div>
+    <div className="card sec" style={{padding:'0'}}>
+      <button className="settingrow" style={{width:'100%'}} onClick={()=>openSheet('payments')}><span className="row" style={{gap:12}}><PayTile m={m} size={30}/>Payout method</span><span style={{color:'var(--mu)'}}>{m.name} ›</span></button>
+      <button className="settingrow" style={{width:'100%'}} onClick={()=>openSheet('wallet')}><span>Wallet</span><span style={{color:'var(--mu)'}}>›</span></button>
+      <div className="settingrow"><span>Reward notifications</span><button className={'toggle'+(notif?' on':'')} onClick={()=>setNotif(!notif)}/></div>
+      <div className="settingrow"><span>Sound &amp; haptics</span><button className={'toggle'+(sound?' on':'')} onClick={()=>setSound(!sound)}/></div>
+    </div>
+  </>);
+}
+
+/* ---------------- App ---------------- */
+const SEED_HISTORY = [
+  {game:'rings',level:4,amount:.1,method:'paypal',time:'Today, 9:12'},
+  {game:'arrows',level:2,amount:.1,method:'paypal',time:'Today, 9:05'},
+  {game:'rings',level:3,amount:.1,method:'paypal',time:'Today, 8:58'},
+  {game:'rings',level:2,amount:.1,method:'paypal',time:'Yesterday'},
+  {game:'arrows',level:1,amount:.1,method:'paypal',time:'Yesterday'},
+  {game:'rings',level:1,amount:.1,method:'paypal',time:'Yesterday'},
+];
+
+function useFitScale(){ const [s,setS]=useState(1);
+  useEffect(()=>{ const f=()=>{ setS(Math.min(1,(window.innerHeight-40)/866)); }; f(); window.addEventListener('resize',f); return ()=>window.removeEventListener('resize',f); },[]); return s; }
+
+function App(){
+  const [tab,setTab]=useState('home');
+  const [game,setGame]=useState(null);          // 'rings' | 'arrows' | null
+  const [levels,setLevels]=useState({rings:5,arrows:3});
+  const [flow,setFlow]=useState(null);           // 'complete' | 'ad' | 'confirm'
+  const [history,setHistory]=useState(SEED_HISTORY);
+  const [balance,setBalance]=useState(SEED_HISTORY.length*REWARD);
+  const [method,setMethod]=useState('paypal');
+  const [conn,setConn]=useState({paypal:true,venmo:false,cashapp:true,monzo:false,revolut:false});
+  const [sheet,setSheet]=useState(null);
+  const [toastMsg,setToastMsg]=useState(null);
+  const [bump,setBump]=useState(false);
+  const scrollRef=useRef(null);
+  const scale=useFitScale();
+
+  const toast = msg => { setToastMsg(msg); clearTimeout(window.__tt); window.__tt=setTimeout(()=>setToastMsg(null),2200); };
+  const go = t => { setTab(t); setGame(null); if(scrollRef.current) scrollRef.current.scrollTop=0; };
+  const open = g => { setGame(g); setFlow(null); };
+
+  const finishAd = () => {
+    setFlow('confirm');
+    setTimeout(()=>{
+      setBalance(b=>Math.round((b+REWARD)*100)/100);
+      setHistory(h=>[{game,level:levels[game],amount:REWARD,method,time:'Just now'},...h]);
+      setBump(true); setTimeout(()=>setBump(false),700);
+    },1500);
+  };
+  const nextLevel = () => { setLevels(l=>({...l,[game]:l[game]+1})); setFlow(null); };
+  const home = () => { setLevels(l=>({...l,[game]:l[game]+1})); setFlow(null); setGame(null); setTab('home'); };
+
+  // journey step for side panel
+  const step = flow==='confirm'?4 : flow==='ad'?3 : (game||flow==='complete')?2 : 1;
+
+  return (<div className="stagewrap">
+    <div className="pitch">
+      <div className="eyebrow">Bear Games · Prototype</div>
+      <h1>Why wait until <em>level 1,000</em> to get paid?</h1>
+      <p>Complete a level, watch an advert, and earn your reward. Tap through the phone to follow the whole player journey.</p>
+      <div className="journey">
+        {['Pick a game from the dashboard','Complete the level puzzle','Watch a short simulated advert','Reward lands in your wallet'].map((s,i)=>(
+          <div key={i} className={'jstep'+(step===i+1?' on':step>i+1?' done':'')}><span className="n">{step>i+1?'✓':i+1}</span>{s}</div>))}
+      </div>
+    </div>
+
+    <div className="phone" style={{transform:`scale(${scale})`}}>
+      <div className="screen">
+        <div className="island"/>
+        <div className="status"><span>9:41</span><span className="ic">
+          <svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+          <svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="#fff" opacity=".5"/><rect x="2" y="2" width="17" height="8" rx="2" fill="#fff"/><rect x="24" y="4" width="1.5" height="4" rx=".7" fill="#fff" opacity=".5"/></svg>
+        </span></div>
+
+        {!game && (<>
+          <div className="scroll" ref={scrollRef} key={tab}>
+            <div className="fadein">
+              <Header balance={balance} bump={bump} onWallet={()=>setSheet('wallet')} onProfile={()=>go('profile')}/>
+              {tab==='home' && <Home balance={balance} history={history} method={method} conn={conn} open={open} go={go} openSheet={setSheet}/>}
+              {tab==='games' && <Games open={open} levels={levels} history={history}/>}
+              {tab==='earnings' && <Earnings balance={balance} history={history} method={method} openSheet={setSheet}/>}
+              {tab==='profile' && <Profile method={method} openSheet={setSheet} history={history}/>}
+            </div>
+          </div>
+          <nav className="nav">
+            {[['home','Home',Icon.home],['games','Games',Icon.games],['earnings','Earnings',Icon.earn],['profile','Profile',Icon.user]].map(([id,l,ic])=>(
+              <button key={id} className={tab===id?'on':''} onClick={()=>go(id)}>{ic}{l}</button>))}
+          </nav>
+        </>)}
+
+        {game && <GameScreen key={game+levels[game]} game={game} level={levels[game]} balance={balance} bump={bump}
+          onBack={()=>{setGame(null);setFlow(null);}} onComplete={()=>setFlow('complete')}/>}
+
+        {game && flow==='complete' && <LevelComplete level={levels[game]} game={game} onClaim={()=>setFlow('ad')}/>}
+        {game && flow==='ad' && <AdScreen onFinish={finishAd}/>}
+        {game && flow==='confirm' && <RewardConfirm method={method} balance={balance} level={levels[game]} game={game} onNext={nextLevel} onHome={home}/>}
+
+        {sheet && (<>
+          <div className="sheetbg" onClick={()=>setSheet(null)}/>
+          <div className="sheet">
+            {sheet==='wallet' && <WalletSheet balance={balance} history={history} method={method} onManage={()=>setSheet('payments')} onCashout={()=>{setSheet(null);go('earnings');}}/>}
+            {sheet==='payments' && <PaymentsSheet conn={conn} method={method} setConn={setConn} setMethod={setMethod} toast={toast}/>}
+          </div>
+        </>)}
+        {toastMsg && <div className="toast">{Icon.check('#0FA36F',16)}{toastMsg}</div>}
+      </div>
+    </div>
+  </div>);
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
